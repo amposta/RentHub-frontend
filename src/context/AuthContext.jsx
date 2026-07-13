@@ -7,6 +7,7 @@ const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [viewMode, setViewMode] = useState('renter')
 
   useEffect(() => {
     fetchCurrentUser()
@@ -17,6 +18,11 @@ const AuthProvider = ({ children }) => {
       setLoading(true)
       const data = await getCurrentUser()
       setUser(data.user)
+      if (data.user?.can_list_items) {
+        setViewMode('owner')
+      } else {
+        setViewMode('renter')
+      }
     } catch (err) {
       setError(err.message)
     } finally {
@@ -37,6 +43,7 @@ const AuthProvider = ({ children }) => {
         password_confirm: passwordConfirm,
       })
       setUser(data.user)
+      setViewMode(data.user?.can_list_items ? 'owner' : 'renter')
       return data
     } catch (err) {
       setError(err.message)
@@ -52,6 +59,7 @@ const AuthProvider = ({ children }) => {
       setError(null)
       const data = await loginAPI({ email, password })
       setUser(data.user)
+      setViewMode(data.user?.can_list_items ? 'owner' : 'renter')
       return data
     } catch (err) {
       setError(err.message)
@@ -73,8 +81,25 @@ const AuthProvider = ({ children }) => {
     }
   }
 
+  const canRent = Boolean(user?.is_identity_verified)
+  const canListItems = Boolean(user?.is_identity_verified && user?.is_payout_connected)
+
   return (
-    <AuthContext.Provider value={{ user, loading, error, signup, login, logout, fetchCurrentUser }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        error,
+        signup,
+        login,
+        logout,
+        fetchCurrentUser,
+        viewMode,
+        setViewMode,
+        canRent,
+        canListItems,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )

@@ -14,16 +14,18 @@ function getErrorMessage(data, response) {
     }
   }
 
-  if (typeof data === 'object') {
-    if (data.detail) return data.detail
-    if (data.message) return data.message
+  if (Array.isArray(data)) {
+    return data.map((item) => getErrorMessage(item, response)).join(' ')
+  }
+
+  if (typeof data === 'object' && data !== null) {
+    if (data.detail) return getErrorMessage(data.detail, response)
+    if (data.message) return getErrorMessage(data.message, response)
+    if (data.non_field_errors) return getErrorMessage(data.non_field_errors, response)
 
     const firstKey = Object.keys(data)[0]
     if (firstKey) {
-      const value = data[firstKey]
-      if (Array.isArray(value)) return value.join(' ')
-      if (typeof value === 'string') return value
-      return JSON.stringify(value)
+      return getErrorMessage(data[firstKey], response)
     }
   }
 

@@ -12,6 +12,9 @@ import Explore from './pages/Explore'
 import ItemDetail from './pages/ItemDetail'
 import ListItem from './pages/ListItem'
 import MyRentals from './pages/MyRentals'
+import MyListings from './pages/MyListings'
+import OwnerOnboarding from './pages/OwnerOnboarding'
+import Verification from './pages/Verification'
 import Messages from './pages/Messages'
 import Saved from './pages/Saved'
 import Notifications from './pages/Notifications'
@@ -22,20 +25,35 @@ import AdminVerification from './pages/AdminVerification'
 import AdminMarketplace from './pages/AdminMarketplace'
 import AdminBookings from './pages/AdminBookings'
 
-const navItems = [
-  { label: 'Home', to: '/', icon: '🏠' },
-  { label: 'Browse', to: '/explore', icon: '🔍' },
-  { label: 'List an item', to: '/list-item', icon: '➕' },
-  { label: 'My rentals', to: '/my-rentals', icon: '📦' },
-  { label: 'Messages', to: '/messages', icon: '💬' },
-  { label: 'Saved', to: '/saved', icon: '❤️' },
-  { label: 'Notifications', to: '/notifications', icon: '🔔' },
-  { label: 'Settings', to: '/settings', icon: '⚙️' },
-]
-
 function AppLayout() {
-  const [isCollapsed, setIsCollapsed] = useState(true)
-  const { user, logout } = useAuth()
+  const [isCollapsed, setIsCollapsed] = useState(false)
+  const { user, logout, viewMode, setViewMode } = useAuth()
+  const ownerModeAvailable = Boolean(user?.can_list_items)
+
+  const baseNav = [
+    { label: 'Home', to: '/', icon: '🏠' },
+    { label: 'Browse', to: '/explore', icon: '🔍' },
+  ]
+
+  const renterNav = [
+    { label: 'My rentals', to: '/my-rentals', icon: '📦' },
+    { label: 'List an item', to: '/list-item', icon: '➕' },
+  ]
+
+  const ownerNav = [
+    { label: 'List an item', to: '/list-item', icon: '➕' },
+    { label: 'My listings', to: '/my-listings', icon: '🏢' },
+    { label: 'Owner onboarding', to: '/owner-onboarding', icon: '💳' },
+  ]
+
+  const commonNav = [
+    { label: 'Messages', to: '/messages', icon: '💬' },
+    { label: 'Saved', to: '/saved', icon: '❤️' },
+    { label: 'Notifications', to: '/notifications', icon: '🔔' },
+    { label: 'Settings', to: '/settings', icon: '⚙️' },
+  ]
+
+  const navItems = [...baseNav, ...(viewMode === 'owner' ? ownerNav : renterNav), ...commonNav]
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">
@@ -164,6 +182,27 @@ function AppLayout() {
               <div>
                 <p className="text-sm uppercase tracking-[0.32em] text-slate-500">Welcome back</p>
                 <h1 className="mt-2 text-3xl font-semibold text-slate-900 sm:text-4xl">Rent anything, from anyone, anywhere.</h1>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <span className="text-sm text-slate-500">Dashboard mode:</span>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('renter')}
+                    className={`rounded-full px-4 py-2 text-sm font-semibold transition ${viewMode === 'renter' ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                  >
+                    Renter
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => ownerModeAvailable && setViewMode('owner')}
+                    className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                      viewMode === 'owner' ? 'bg-orange-600 text-white' : ownerModeAvailable ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                    }`}
+                    disabled={!ownerModeAvailable}
+                    title={ownerModeAvailable ? 'Switch to owner dashboard' : 'Complete onboarding to unlock owner mode'}
+                  >
+                    Owner
+                  </button>
+                </div>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <NavLink
@@ -184,6 +223,9 @@ function AppLayout() {
               <Route path="/items/:id" element={<ProtectedRoute><ItemDetail /></ProtectedRoute>} />
               <Route path="/list-item" element={<ProtectedRoute><ListItem /></ProtectedRoute>} />
               <Route path="/my-rentals" element={<ProtectedRoute><MyRentals /></ProtectedRoute>} />
+              <Route path="/my-listings" element={<ProtectedRoute><MyListings /></ProtectedRoute>} />
+              <Route path="/owner-onboarding" element={<ProtectedRoute><OwnerOnboarding /></ProtectedRoute>} />
+              <Route path="/verification" element={<ProtectedRoute><Verification /></ProtectedRoute>} />
               <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
               <Route path="/saved" element={<ProtectedRoute><Saved /></ProtectedRoute>} />
               <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />

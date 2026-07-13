@@ -15,8 +15,10 @@ export default function Signup() {
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const { signup } = useAuth()
+  const { signup, error: authError } = useAuth()
   const navigate = useNavigate()
+
+  const displayError = error || authError
 
   function handleChange(e) {
     const { name, value } = e.target
@@ -66,9 +68,9 @@ export default function Signup() {
             <p className="text-slate-600 mt-2">Join the community</p>
           </div>
 
-          {error && (
+          {displayError && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-3xl text-red-700 text-sm">
-              {error}
+              {displayError}
             </div>
           )}
 

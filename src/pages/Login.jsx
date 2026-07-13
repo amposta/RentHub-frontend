@@ -8,8 +8,10 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const { login } = useAuth()
+  const { login, error: authError } = useAuth()
   const navigate = useNavigate()
+
+  const displayError = error || authError
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -40,9 +42,9 @@ export default function Login() {
             <p className="text-slate-600 mt-2">Welcome back</p>
           </div>
 
-          {error && (
+          {displayError && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-3xl text-red-700 text-sm">
-              {error}
+              {displayError}
             </div>
           )}
 
