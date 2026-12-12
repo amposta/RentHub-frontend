@@ -9,6 +9,13 @@ function formatDate(value) {
   return new Date(`${value}T00:00:00`).toLocaleDateString()
 }
 
+function getBookingStatusLabel(status) {
+  if (status === 'confirmed') return 'Payment Held in Escrow — Awaiting Handover'
+  if (status === 'active') return 'Active — Released to Owner'
+  if (status === 'disputed') return 'Disputed — Admin Review'
+  return status
+}
+
 function BookingCard({ booking, role, onStatusChange, acting }) {
   const otherPerson = role === 'renter' ? booking.owner : booking.renter
   const item = booking.item
@@ -30,33 +37,70 @@ function BookingCard({ booking, role, onStatusChange, acting }) {
               {role === 'renter' ? 'Owner' : 'Renter'}: {otherPerson?.first_name || otherPerson?.username || otherPerson?.email || 'Unknown'}
             </p>
           </div>
-          <span className="rounded-full bg-orange-50 px-3 py-1 text-sm font-semibold capitalize text-orange-700">
-            {booking.status}
+          <span className="rounded-full bg-orange-50 px-3 py-1 text-sm font-semibold text-orange-700">
+            {getBookingStatusLabel(booking.status)}
           </span>
         </div>
-        <div className="mt-4 grid gap-3 text-sm text-slate-600 sm:grid-cols-3">
+        <div className="mt-4 grid gap-3 text-sm text-slate-600 sm:grid-cols-2 lg:grid-cols-5">
           <p>From <span className="font-medium text-slate-900">{formatDate(booking.start_date)}</span></p>
           <p>To <span className="font-medium text-slate-900">{formatDate(booking.end_date)}</span></p>
           <p>Total <span className="font-semibold text-slate-900">{formatPHP(booking.total_price)}</span></p>
+          <p>Handover <span className="font-medium text-slate-900">{booking.handover_method_display || booking.handover_method || 'Not specified'}</span></p>
         </div>
-        {role === 'owner' && booking.status === 'pending' && (
+        {((role === 'owner' && booking.status === 'pending')
+          || (role === 'renter' && booking.status === 'confirmed')
+          || (role === 'owner' && booking.status === 'active')) && (
           <div className="mt-5 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => onStatusChange(booking.id, 'confirmed')}
-              disabled={acting}
-              className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {acting ? 'Updating...' : 'Approve'}
-            </button>
-            <button
-              type="button"
-              onClick={() => onStatusChange(booking.id, 'rejected')}
-              disabled={acting}
-              className="rounded-xl border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              Reject
-            </button>
+            {role === 'owner' && booking.status === 'pending' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onStatusChange(booking.id, 'confirmed')}
+                  disabled={acting}
+                  className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {acting ? 'Updating...' : 'Approve'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onStatusChange(booking.id, 'rejected')}
+                  disabled={acting}
+                  className="rounded-xl border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Reject
+                </button>
+              </>
+            )}
+            {role === 'renter' && booking.status === 'confirmed' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onStatusChange(booking.id, 'active')}
+                  disabled={acting}
+                  className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {acting ? 'Updating...' : 'Confirm Item Received'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onStatusChange(booking.id, 'disputed')}
+                  disabled={acting}
+                  className="rounded-xl border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Report Not Delivered
+                </button>
+              </>
+            )}
+            {role === 'owner' && booking.status === 'active' && (
+              <button
+                type="button"
+                onClick={() => onStatusChange(booking.id, 'completed')}
+                disabled={acting}
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {acting ? 'Updating...' : 'Mark Returned (Complete)'}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -101,7 +145,14 @@ export default function MyRentals() {
       setBookings((current) => current.map((booking) => (
         booking.id === updatedBooking.id ? updatedBooking : booking
       )))
-      setActionSuccess(status === 'confirmed' ? 'Rental request approved.' : 'Rental request rejected.')
+      const successMessages = {
+        confirmed: 'Rental request approved.',
+        rejected: 'Rental request rejected.',
+        active: 'Item receipt confirmed. The rental is now active.',
+        disputed: 'Non-delivery report submitted for admin review.',
+        completed: 'Rental marked as returned and completed.',
+      }
+      setActionSuccess(successMessages[status] || 'Booking updated.')
     } catch (actionFailure) {
       setActionError(actionFailure.message || 'Unable to update this rental request.')
     } finally {

@@ -27,6 +27,10 @@ function getInclusiveDays(startDate, endDate) {
   return end >= start ? Math.floor((end - start) / 86400000) + 1 : 0
 }
 
+function formatBookedDate(value) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString()
+}
+
 function getApiErrorMessages(error) {
   const data = error.data
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
@@ -52,6 +56,7 @@ export default function ItemDetail() {
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('GCash')
+  const [handoverMethod, setHandoverMethod] = useState('self_pickup')
   const [bookingErrors, setBookingErrors] = useState([])
   const [bookingSuccess, setBookingSuccess] = useState('')
   const [bookingSubmitting, setBookingSubmitting] = useState(false)
@@ -132,8 +137,12 @@ export default function ItemDetail() {
         item_id: item.id,
         start_date: startDate,
         end_date: endDate,
+        handover_method: handoverMethod,
       })
-      setBookingSuccess(`Rental request submitted. Payment method selected: ${paymentMethod}. Payment is simulated and has not been processed.`)
+      const handoverLabel = handoverMethod === 'self_pickup'
+        ? 'Self-Pickup / Meetup'
+        : 'Third-Party Courier (Lalamove/Grab)'
+      setBookingSuccess(`Rental request submitted. Payment method selected: ${paymentMethod}. Handover method: ${handoverLabel}. Payment is simulated and has not been processed.`)
     } catch (submitError) {
       setBookingErrors(getApiErrorMessages(submitError))
     } finally {
@@ -172,6 +181,20 @@ export default function ItemDetail() {
                 {item.is_available ? 'Available' : 'Unavailable'}
               </span>
             </div>
+            <section className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <h2 className="text-sm font-semibold text-slate-800">Unavailable / Booked Dates</h2>
+              {item.booked_dates?.length ? (
+                <ul className="mt-2 space-y-1 text-sm text-slate-600">
+                  {item.booked_dates.map(({ start_date: bookedStart, end_date: bookedEnd }) => (
+                    <li key={`${bookedStart}-${bookedEnd}`}>
+                      {formatBookedDate(bookedStart)} – {formatBookedDate(bookedEnd)}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-slate-500">No current bookings.</p>
+              )}
+            </section>
             {isOwner && (
               <Link
                 to="/my-listings"
@@ -237,6 +260,17 @@ export default function ItemDetail() {
                   <option>Cash on Pickup</option>
                 </select>
                 <span className="block text-xs font-normal text-slate-500">This is for display only; no payment will be charged.</span>
+              </label>
+              <label className="block space-y-2 text-sm font-medium text-slate-700">
+                Handover method
+                <select
+                  value={handoverMethod}
+                  onChange={(event) => setHandoverMethod(event.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+                >
+                  <option value="self_pickup">Self-Pickup / Meetup</option>
+                  <option value="third_party_courier">Third-Party Courier (Lalamove/Grab)</option>
+                </select>
               </label>
               <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3">
                 <span className="text-sm text-slate-600">
