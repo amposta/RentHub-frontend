@@ -162,6 +162,17 @@ export function updateBookingStatus(id, status) {
   })
 }
 
+export function getNotifications() {
+  return fetchJSON('/api/notifications/')
+}
+
+export function markNotificationsRead() {
+  return fetchJSON('/api/notifications/mark-read/', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
+}
+
 export function getAdminUsers() {
   return fetchJSON('/api/admin/users/')
 }

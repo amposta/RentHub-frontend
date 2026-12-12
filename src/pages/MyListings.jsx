@@ -409,11 +409,12 @@ export default function MyListings() {
                   />
                 </label>
                 <label className={LABEL_CLASS}>
-                  State
+                  Province
                   <input
                     className={FIELD_CLASS}
                     name="state"
                     defaultValue={editingItem.state}
+                    placeholder="e.g. Cebu"
                     maxLength={100}
                     required
                   />
@@ -438,8 +439,9 @@ export default function MyListings() {
                     className={FIELD_CLASS}
                     name="image1"
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png"
                   />
+                  <span className="block text-xs font-normal text-slate-500">Max file size: 5MB (JPG/PNG)</span>
                 </label>
               </div>
 

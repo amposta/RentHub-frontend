@@ -11,52 +11,85 @@ export default function GuestExplore() {
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [categoryError, setCategoryError] = useState('')
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '')
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '')
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(searchParams.get('q') || '')
   const [sortBy, setSortBy] = useState('newest')
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        setLoading(true)
-        setError('')
-        const [categoriesData, itemsData] = await Promise.all([
-          getCategories(),
-          getItems({
-            category: selectedCategory,
-            q: searchQuery,
-            sort: sortBy === 'newest'
-              ? '-created_at'
-              : sortBy === 'price-high'
-                ? '-price_per_day'
-                : 'price_per_day',
-          }),
-        ])
+    const timeoutId = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery)
+      setSearchParams((currentParams) => {
+        const params = new URLSearchParams(currentParams)
+        if (searchQuery) params.set('q', searchQuery)
+        else params.delete('q')
+        return params
+      }, { replace: true })
+    }, 300)
 
+    return () => clearTimeout(timeoutId)
+  }, [searchQuery, setSearchParams])
+
+  useEffect(() => {
+    let active = true
+
+    async function loadCategories() {
+      try {
+        const categoriesData = await getCategories()
         const normalizedCategories = Array.isArray(categoriesData)
           ? categoriesData
           : Array.isArray(categoriesData?.results)
             ? categoriesData.results
             : []
+        if (active) setCategories(normalizedCategories)
+      } catch {
+        if (active) {
+          setCategoryError("We couldn't load categories right now.")
+          setCategories([])
+        }
+      }
+    }
 
+    loadCategories()
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+
+    async function loadItems() {
+      try {
+        setLoading(true)
+        setError('')
+        const itemsData = await getItems({
+          category: selectedCategory,
+          q: debouncedSearchQuery,
+          sort: sortBy === 'newest'
+            ? '-created_at'
+            : sortBy === 'price-high'
+              ? '-price_per_day'
+              : 'price_per_day',
+        })
         const normalizedItems = Array.isArray(itemsData)
           ? itemsData
           : Array.isArray(itemsData?.results)
             ? itemsData.results
             : []
-
-        setCategories(normalizedCategories)
-        setItems(normalizedItems)
+        if (active) setItems(normalizedItems)
       } catch {
-        setError("We couldn't load listings right now. Please try again.")
-        setCategories([])
-        setItems([])
+        if (active) {
+          setError("We couldn't load listings right now. Please try again.")
+          setItems([])
+        }
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
-    loadData()
-  }, [selectedCategory, searchQuery, sortBy])
+
+    loadItems()
+    return () => { active = false }
+  }, [selectedCategory, debouncedSearchQuery, sortBy])
 
   return (
     <GuestLayout>
@@ -83,6 +116,7 @@ export default function GuestExplore() {
               placeholder="Search items..."
               className="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-2 text-slate-900 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
             />
+            {categoryError && <p role="status" className="mt-2 text-sm text-amber-700">{categoryError}</p>}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

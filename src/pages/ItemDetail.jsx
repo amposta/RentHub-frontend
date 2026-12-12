@@ -142,7 +142,7 @@ export default function ItemDetail() {
       const handoverLabel = handoverMethod === 'self_pickup'
         ? 'Self-Pickup / Meetup'
         : 'Third-Party Courier (Lalamove/Grab)'
-      setBookingSuccess(`Rental request submitted. Payment method selected: ${paymentMethod}. Handover method: ${handoverLabel}. Payment is simulated and has not been processed.`)
+      setBookingSuccess(`Rental request submitted. Payment method selected: ${paymentMethod}. Handover method: ${handoverLabel}. No payment is charged, held in escrow, or transferred to the owner.`)
     } catch (submitError) {
       setBookingErrors(getApiErrorMessages(submitError))
     } finally {
@@ -249,7 +249,7 @@ export default function ItemDetail() {
                 </label>
               </div>
               <label className="block space-y-2 text-sm font-medium text-slate-700">
-                Simulated payment method
+                Demo payment method
                 <select
                   value={paymentMethod}
                   onChange={(event) => setPaymentMethod(event.target.value)}
@@ -259,7 +259,7 @@ export default function ItemDetail() {
                   <option>Maya</option>
                   <option>Cash on Pickup</option>
                 </select>
-                <span className="block text-xs font-normal text-slate-500">This is for display only; no payment will be charged.</span>
+                <span className="block text-xs font-normal text-slate-500">Demo only. No payment is charged, held in escrow, or transferred to the owner.</span>
               </label>
               <label className="block space-y-2 text-sm font-medium text-slate-700">
                 Handover method

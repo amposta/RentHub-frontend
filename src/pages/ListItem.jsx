@@ -11,7 +11,7 @@ const FIELD_LABELS = {
   security_deposit: 'Deposit',
   location: 'Street address',
   city: 'City',
-  state: 'State',
+  state: 'Province',
   condition: 'Condition',
   image1: 'Listing image',
 }
@@ -163,8 +163,8 @@ export default function ListItem() {
             <input name="city" required maxLength={100} className="w-full rounded-xl border border-slate-300 px-4 py-3" />
           </label>
           <label className="space-y-2 text-sm font-medium text-slate-700">
-            State
-            <input name="state" required maxLength={100} className="w-full rounded-xl border border-slate-300 px-4 py-3" />
+            Province
+            <input name="state" required maxLength={100} placeholder="e.g. Cebu" className="w-full rounded-xl border border-slate-300 px-4 py-3" />
           </label>
           <label className="space-y-2 text-sm font-medium text-slate-700">
             Condition
@@ -177,7 +177,8 @@ export default function ListItem() {
           </label>
           <label className="space-y-2 text-sm font-medium text-slate-700">
             Listing image
-            <input name="image1" type="file" accept="image/*" required className="w-full rounded-xl border border-slate-300 px-4 py-3" />
+            <input name="image1" type="file" accept="image/jpeg,image/png" required className="w-full rounded-xl border border-slate-300 px-4 py-3" />
+            <span className="block text-xs font-normal text-slate-500">Max file size: 5MB (JPG/PNG)</span>
           </label>
         </div>
         <div className="flex flex-wrap gap-3">

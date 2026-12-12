@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GuestLayout } from '../components/GuestLayout'
-import { SkeletonHero, SkeletonStats, SkeletonCategoryGrid, SkeletonListingGrid, SkeletonCard } from '../components/SkeletonLoaders'
+import { SkeletonHero, SkeletonCategoryGrid, SkeletonListingGrid } from '../components/SkeletonLoaders'
 import { getCategories, getItems } from '../api/client'
 import ListingCard from '../components/ListingCard'
 
 export default function GuestHome() {
   const [categories, setCategories] = useState([])
   const [trendingItems, setTrendingItems] = useState([])
-  const [stats, setStats] = useState({ totalListings: 0, totalUsers: 0, totalRentals: 0 })
+  const [totalListings, setTotalListings] = useState(0)
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const navigate = useNavigate()
@@ -17,14 +17,23 @@ export default function GuestHome() {
     async function loadData() {
       try {
         setLoading(true)
-        const [categoriesData, itemsData] = await Promise.all([getCategories(), getItems({ limit: 6 })])
-        setCategories(categoriesData)
-        setTrendingItems(itemsData)
-        setStats({
-          totalListings: itemsData.length || 0,
-          totalUsers: 1250,
-          totalRentals: 3850,
-        })
+        const [categoriesData, itemsData] = await Promise.all([
+          getCategories(),
+          getItems({ page_size: 6 }),
+        ])
+        const categoryList = Array.isArray(categoriesData)
+          ? categoriesData
+          : (categoriesData?.results || [])
+        const itemList = Array.isArray(itemsData)
+          ? itemsData
+          : (itemsData?.results || [])
+        setCategories(categoryList)
+        setTrendingItems(itemList)
+        setTotalListings(
+          Array.isArray(itemsData)
+            ? itemsData.length
+            : Number(itemsData?.count ?? itemList.length),
+        )
       } catch (error) {
         console.error('Failed to load data:', error)
       } finally {
@@ -75,21 +84,11 @@ export default function GuestHome() {
 
         {/* Stats Section */}
         {loading ? (
-          <SkeletonStats />
+          <div className="h-28 animate-pulse rounded-3xl bg-slate-200" />
         ) : (
-          <section className="grid grid-cols-3 gap-4 sm:gap-6">
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-              <p className="text-3xl font-bold text-orange-600 sm:text-4xl">{stats.totalListings}+</p>
-              <p className="mt-2 text-sm text-slate-600">Active Listings</p>
-            </div>
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-              <p className="text-3xl font-bold text-orange-600 sm:text-4xl">{stats.totalUsers.toLocaleString()}</p>
-              <p className="mt-2 text-sm text-slate-600">Active Users</p>
-            </div>
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-              <p className="text-3xl font-bold text-orange-600 sm:text-4xl">{stats.totalRentals.toLocaleString()}+</p>
-              <p className="mt-2 text-sm text-slate-600">Successful Rentals</p>
-            </div>
+          <section className="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+            <p className="text-3xl font-bold text-orange-600 sm:text-4xl">{totalListings.toLocaleString()}</p>
+            <p className="mt-2 text-sm text-slate-600">Active Listings</p>
           </section>
         )}
 

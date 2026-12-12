@@ -1,7 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { submitIdentityVerification } from '../api/client'
-import { useAuth } from '../context/AuthContext'
+import { getCurrentUser, submitIdentityVerification } from '../api/client'
 
 const FIELD_LABELS = {
   id_type: 'ID type',
@@ -23,10 +22,36 @@ function getErrorMessages(error) {
 }
 
 export default function Verification() {
-  const { user } = useAuth()
   const [submitting, setSubmitting] = useState(false)
-  const [verification, setVerification] = useState(null)
+  const [verificationStatus, setVerificationStatus] = useState(null)
+  const [statusLoading, setStatusLoading] = useState(true)
+  const [statusError, setStatusError] = useState('')
   const [errors, setErrors] = useState([])
+
+  useEffect(() => {
+    let active = true
+
+    async function loadVerificationStatus() {
+      try {
+        const result = await getCurrentUser()
+        if (active) {
+          setVerificationStatus(
+            result.user?.identity_verification_status
+              || (result.user?.is_identity_verified ? 'approved' : 'not_submitted'),
+          )
+        }
+      } catch (error) {
+        if (active) {
+          setStatusError(error.message || 'Unable to load your verification status.')
+        }
+      } finally {
+        if (active) setStatusLoading(false)
+      }
+    }
+
+    loadVerificationStatus()
+    return () => { active = false }
+  }, [])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -35,7 +60,7 @@ export default function Verification() {
 
     try {
       const result = await submitIdentityVerification(new FormData(event.currentTarget))
-      setVerification(result)
+      setVerificationStatus(result.status)
     } catch (error) {
       setErrors(getErrorMessages(error))
     } finally {
@@ -43,8 +68,8 @@ export default function Verification() {
     }
   }
 
-  const identityVerified = Boolean(user?.is_identity_verified)
-  const pendingReview = verification?.status === 'pending'
+  const identityVerified = verificationStatus === 'approved'
+  const pendingReview = verificationStatus === 'pending'
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -56,7 +81,15 @@ export default function Verification() {
         </p>
       </div>
 
-      {identityVerified ? (
+      {statusLoading ? (
+        <div role="status" className="rounded-3xl border border-slate-200 bg-white p-8 text-slate-600">
+          Checking your verification status...
+        </div>
+      ) : statusError ? (
+        <div role="alert" className="rounded-3xl border border-red-200 bg-red-50 p-8 text-red-700">
+          {statusError} Refresh the page to try again.
+        </div>
+      ) : identityVerified ? (
         <div role="status" className="rounded-3xl border border-emerald-200 bg-emerald-50 p-8 text-emerald-800">
           <h2 className="text-xl font-semibold">Identity verified</h2>
           <p className="mt-2">Your identity has been approved. You can now rent and list items.</p>
@@ -68,6 +101,11 @@ export default function Verification() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
+          {verificationStatus === 'rejected' && (
+            <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              Your previous submission was not approved. Please check your ID image and submit again.
+            </div>
+          )}
           {errors.length > 0 && (
             <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
               <p className="font-semibold">We couldn’t submit your verification:</p>
@@ -97,12 +135,12 @@ export default function Verification() {
             <input
               name="document"
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png"
               required
               className="w-full rounded-xl border border-slate-300 px-4 py-3"
             />
             <span className="block text-xs font-normal text-slate-500">
-              Use a clear, legible image showing the full document.
+              Max file size: 5MB (JPG/PNG). Use a clear, legible image showing the full document.
             </span>
           </label>
 

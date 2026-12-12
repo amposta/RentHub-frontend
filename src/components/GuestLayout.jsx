@@ -61,44 +61,9 @@ export function GuestLayout({ children }) {
       </main>
 
       <footer className="border-t border-slate-200 bg-white py-8">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
-            <div>
-              <h3 className="font-semibold text-slate-900">About</h3>
-              <ul className="mt-4 space-y-2 text-sm text-slate-600">
-                <li><a href="#" className="hover:text-orange-600">About us</a></li>
-                <li><a href="#" className="hover:text-orange-600">Blog</a></li>
-                <li><a href="#" className="hover:text-orange-600">Press</a></li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="font-semibold text-slate-900">Community</h3>
-              <ul className="mt-4 space-y-2 text-sm text-slate-600">
-                <li><a href="#" className="hover:text-orange-600">Help center</a></li>
-                <li><a href="#" className="hover:text-orange-600">Contact us</a></li>
-                <li><a href="#" className="hover:text-orange-600">Forum</a></li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="font-semibold text-slate-900">Legal</h3>
-              <ul className="mt-4 space-y-2 text-sm text-slate-600">
-                <li><a href="#" className="hover:text-orange-600">Terms</a></li>
-                <li><a href="#" className="hover:text-orange-600">Privacy</a></li>
-                <li><a href="#" className="hover:text-orange-600">Cookies</a></li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="font-semibold text-slate-900">Platform</h3>
-              <ul className="mt-4 space-y-2 text-sm text-slate-600">
-                <li><a href="#" className="hover:text-orange-600">Download app</a></li>
-                <li><a href="#" className="hover:text-orange-600">Careers</a></li>
-                <li><a href="#" className="hover:text-orange-600">Status</a></li>
-              </ul>
-            </div>
-          </div>
-          <div className="mt-8 border-t border-slate-200 pt-8 text-center text-sm text-slate-600">
-            <p>&copy; 2026 RentHub. All rights reserved.</p>
-          </div>
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 text-center text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <p className="font-semibold text-slate-900">RentHub</p>
+          <p>&copy; 2026 RentHub. All rights reserved.</p>
         </div>
       </footer>
     </div>

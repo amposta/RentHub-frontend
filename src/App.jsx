@@ -49,14 +49,11 @@ function AppLayout() {
     { label: 'Owner onboarding', to: '/owner-onboarding', icon: '💳' },
   ]
 
-  const commonNav = [
-    { label: 'Messages', to: '/messages', icon: '💬' },
-    { label: 'Saved', to: '/saved', icon: '❤️' },
+  const navItems = [
+    ...baseNav,
+    ...(viewMode === 'owner' ? ownerNav : renterNav),
     { label: 'Notifications', to: '/notifications', icon: '🔔' },
-    { label: 'Settings', to: '/settings', icon: '⚙️' },
   ]
-
-  const navItems = [...baseNav, ...(viewMode === 'owner' ? ownerNav : renterNav), ...commonNav]
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">

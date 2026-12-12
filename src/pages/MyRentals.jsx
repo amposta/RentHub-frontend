@@ -10,8 +10,8 @@ function formatDate(value) {
 }
 
 function getBookingStatusLabel(status) {
-  if (status === 'confirmed') return 'Payment Held in Escrow — Awaiting Handover'
-  if (status === 'active') return 'Active — Released to Owner'
+  if (status === 'confirmed') return 'Simulated Payment Pending Handover'
+  if (status === 'active') return 'Handover Confirmed (Simulated Payment)'
   if (status === 'disputed') return 'Disputed — Admin Review'
   return status
 }

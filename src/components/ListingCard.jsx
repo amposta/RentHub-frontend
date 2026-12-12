@@ -6,7 +6,7 @@ export default function ListingCard({ item }) {
     <Link to={`/items/${item.id}`} className="group block overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
       <div className="relative h-56 bg-slate-100">
         {item.main_image ? (
-          <img src={item.main_image} alt={item.title} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+          <img src={item.main_image} alt={item.title} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
         ) : (
           <div className="flex h-full items-center justify-center text-slate-400">No image</div>
         )}
