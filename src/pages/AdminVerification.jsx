@@ -59,6 +59,7 @@ export default function AdminVerification() {
           <thead className="bg-slate-50">
             <tr>
               <th className="px-6 py-4 text-left text-sm font-semibold text-slate-600">User</th>
+              <th className="px-6 py-4 text-left text-sm font-semibold text-slate-600">ID document</th>
               <th className="px-6 py-4 text-left text-sm font-semibold text-slate-600">Status</th>
               <th className="px-6 py-4 text-left text-sm font-semibold text-slate-600">Submitted</th>
               <th className="px-6 py-4 text-left text-sm font-semibold text-slate-600">Review</th>
@@ -69,13 +70,23 @@ export default function AdminVerification() {
             {loading ? (
               Array.from({ length: 5 }).map((_, index) => (
                 <tr key={index} className="animate-pulse">
-                  <td className="px-6 py-4 h-12 bg-slate-100" colSpan="5"></td>
+                  <td className="px-6 py-4 h-12 bg-slate-100" colSpan="6"></td>
                 </tr>
               ))
             ) : requests.length > 0 ? (
               requests.map((request) => (
                 <tr key={request.id}>
                   <td className="px-6 py-4 text-sm text-slate-900">{request.user?.email}</td>
+                  <td className="px-6 py-4 text-sm">
+                    <a
+                      href={request.document}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-indigo-600 hover:text-indigo-700"
+                    >
+                      View securely
+                    </a>
+                  </td>
                   <td className="px-6 py-4 text-sm text-slate-900">{request.status}</td>
                   <td className="px-6 py-4 text-sm text-slate-500">{new Date(request.submitted_at).toLocaleString()}</td>
                   <td className="px-6 py-4 text-sm text-slate-900">
@@ -103,7 +114,7 @@ export default function AdminVerification() {
               ))
             ) : (
               <tr>
-                <td className="px-6 py-8 text-center text-sm text-slate-500" colSpan="5">
+                <td className="px-6 py-8 text-center text-sm text-slate-500" colSpan="6">
                   No verification requests found.
                 </td>
               </tr>

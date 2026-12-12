@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { formatPHP } from '../utils/currency'
 
 export default function ListingCard({ item }) {
   return (
@@ -20,7 +21,7 @@ export default function ListingCard({ item }) {
           {item.description || 'No description provided.'}
         </p>
         <div className="flex items-center justify-between pt-3 text-sm text-slate-700">
-          <span>${item.price_per_day ?? 'N/A'}/day</span>
+          <span>{formatPHP(item.price_per_day)}/day</span>
           <span>{item.city || 'Unknown'}</span>
         </div>
       </div>

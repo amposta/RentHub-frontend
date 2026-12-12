@@ -26,8 +26,8 @@ export default function AdminMarketplace() {
       try {
         setLoading(true)
         const [categoryData, itemData] = await Promise.all([getAdminCategories(), getAdminItems()])
-        setCategories(categoryData)
-        setItems(itemData)
+        setCategories(Array.isArray(categoryData) ? categoryData : (categoryData?.results || []))
+        setItems(Array.isArray(itemData) ? itemData : (itemData?.results || []))
       } catch (err) {
         setError(err.message)
       } finally {
@@ -41,8 +41,8 @@ export default function AdminMarketplace() {
   async function refreshData() {
     try {
       const [categoryData, itemData] = await Promise.all([getAdminCategories(), getAdminItems()])
-      setCategories(categoryData)
-      setItems(itemData)
+      setCategories(Array.isArray(categoryData) ? categoryData : (categoryData?.results || []))
+      setItems(Array.isArray(itemData) ? itemData : (itemData?.results || []))
     } catch (err) {
       setError(err.message)
     }

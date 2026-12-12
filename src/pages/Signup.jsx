@@ -45,7 +45,7 @@ export default function Signup() {
         formData.password,
         formData.passwordConfirm,
       )
-      navigate('/explore')
+      navigate(`/verify-email?email=${encodeURIComponent(formData.email)}`)
     } catch (err) {
       const errorMessage =
         err && typeof err.message === 'string'

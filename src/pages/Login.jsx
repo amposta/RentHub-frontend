@@ -91,7 +91,13 @@ export default function Login() {
             </button>
           </form>
 
-          <div className="mt-6 text-center text-sm">
+          <div className="mt-6 space-y-3 text-center text-sm">
+            <a
+              href="/accounts/password-reset/"
+              className="block font-semibold text-orange-600 hover:text-orange-700"
+            >
+              Forgot password?
+            </a>
             <p className="text-slate-600">
               Don't have an account?{' '}
               <Link to="/signup" className="font-semibold text-orange-600 hover:text-orange-700">

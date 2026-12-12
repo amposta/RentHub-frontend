@@ -11,7 +11,7 @@ export default function AdminUsers() {
       try {
         setLoading(true)
         const data = await getAdminUsers()
-        setUsers(data)
+        setUsers(Array.isArray(data) ? data : (data?.results || []))
       } catch (err) {
         setError(err.message)
       } finally {

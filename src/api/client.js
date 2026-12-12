@@ -47,18 +47,37 @@ function buildApiUrl(path) {
   return `${base}/${trimmedPath}`
 }
 
+async function getCsrfToken() {
+  const response = await fetch(buildApiUrl('/api/auth/csrf/'), {
+    credentials: 'include',
+  })
+  const data = await response.json().catch(() => null)
+
+  if (!response.ok || !data?.csrfToken) {
+    throw new Error(getErrorMessage(data, response))
+  }
+
+  return data.csrfToken
+}
+
 async function fetchJSON(path, options = {}) {
-  const defaultHeaders = {
-    'Content-Type': 'application/json',
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
+  const defaultHeaders = isFormData ? {} : { 'Content-Type': 'application/json' }
+  const method = (options.method || 'GET').toUpperCase()
+  const headers = {
+    ...defaultHeaders,
+    ...(options.headers || {}),
+  }
+
+  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
+    headers['X-CSRFToken'] = await getCsrfToken()
   }
 
   const response = await fetch(buildApiUrl(path), {
     credentials: 'include',
     ...options,
-    headers: {
-      ...defaultHeaders,
-      ...(options.headers || {}),
-    },
+    method,
+    headers,
   })
 
   const contentType = response.headers.get('content-type') || ''
@@ -74,7 +93,10 @@ async function fetchJSON(path, options = {}) {
   }
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(data, response))
+    const error = new Error(getErrorMessage(data, response))
+    error.data = data
+    error.status = response.status
+    throw error
   }
 
   return data
@@ -94,8 +116,50 @@ export function getItems(params = {}) {
   return fetchJSON(`/api/items/?${query.toString()}`)
 }
 
+export function createRentalItem(formData) {
+  return fetchJSON('/api/items/create/', {
+    method: 'POST',
+    body: formData,
+  })
+}
+
+export function getMyListings() {
+  return fetchJSON('/api/items/my-listings/').then((data) => data.results || data)
+}
+
+export function updateRentalItem(slug, formData) {
+  return fetchJSON(`/api/items/${encodeURIComponent(slug)}/update/`, {
+    method: 'PATCH',
+    body: formData,
+  })
+}
+
+export function deleteRentalItem(slug) {
+  return fetchJSON(`/api/items/${encodeURIComponent(slug)}/delete/`, {
+    method: 'DELETE',
+  })
+}
+
 export function getItem(id) {
   return fetchJSON(`/api/items/${id}/`)
+}
+
+export function createBooking(data) {
+  return fetchJSON('/api/bookings/create/', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export function getMyRentals() {
+  return fetchJSON('/api/bookings/my-rentals/')
+}
+
+export function updateBookingStatus(id, status) {
+  return fetchJSON(`/api/bookings/${id}/status/`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  })
 }
 
 export function getAdminUsers() {
@@ -103,7 +167,7 @@ export function getAdminUsers() {
 }
 
 export function getAdminVerificationRequests() {
-  return fetchJSON('/api/admin/verification-requests/')
+  return fetchJSON('/api/admin/verification-requests/').then((data) => data.results || data)
 }
 
 export function approveVerificationRequest(id) {
@@ -167,6 +231,27 @@ export function signup(data) {
 
 export function login(data) {
   return fetchJSON('/api/auth/login/', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export function verifyEmail(data) {
+  return fetchJSON('/api/auth/verify-email/', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export function submitIdentityVerification(formData) {
+  return fetchJSON('/api/auth/verify-identity/', {
+    method: 'POST',
+    body: formData,
+  })
+}
+
+export function resendVerificationCode(data) {
+  return fetchJSON('/api/auth/resend-verification-code/', {
     method: 'POST',
     body: JSON.stringify(data),
   })

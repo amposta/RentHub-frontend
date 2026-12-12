@@ -1,12 +1,60 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { getItem } from '../api/client'
+import { createBooking, getItem } from '../api/client'
+import { useAuth } from '../context/AuthContext'
+import { formatPHP } from '../utils/currency'
+
+function getLocalDateString(date = new Date()) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function getDayAfterDate(dateString) {
+  if (!dateString) return getLocalDateString()
+  const date = new Date(`${dateString}T00:00:00`)
+  date.setDate(date.getDate() + 1)
+  return getLocalDateString(date)
+}
+
+function getInclusiveDays(startDate, endDate) {
+  if (!startDate || !endDate) return 0
+  const [startYear, startMonth, startDay] = startDate.split('-').map(Number)
+  const [endYear, endMonth, endDay] = endDate.split('-').map(Number)
+  const start = Date.UTC(startYear, startMonth - 1, startDay)
+  const end = Date.UTC(endYear, endMonth - 1, endDay)
+  return end >= start ? Math.floor((end - start) / 86400000) + 1 : 0
+}
+
+function getApiErrorMessages(error) {
+  const data = error.data
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return [error.message || 'Unable to submit your rental request. Please try again.']
+  }
+
+  return Object.entries(data).flatMap(([field, value]) => {
+    const messages = Array.isArray(value) ? value : [value]
+    return messages.map((message) => (
+      field === 'detail' || field === 'non_field_errors'
+        ? String(message)
+        : `${field.replace(/_/g, ' ')}: ${message}`
+    ))
+  })
+}
 
 export default function ItemDetail() {
   const { id } = useParams()
+  const { user } = useAuth()
   const [item, setItem] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState('GCash')
+  const [bookingErrors, setBookingErrors] = useState([])
+  const [bookingSuccess, setBookingSuccess] = useState('')
+  const [bookingSubmitting, setBookingSubmitting] = useState(false)
 
   useEffect(() => {
     async function loadItem() {
@@ -65,6 +113,33 @@ export default function ItemDetail() {
   }
 
   const condition = item.condition ? item.condition.replace(/_/g, ' ') : 'Unknown'
+  const rentalDays = getInclusiveDays(startDate, endDate)
+  const totalPrice = rentalDays * Number(item.price_per_day || 0)
+  const isOwner = user?.id === item.owner?.id
+
+  async function handleBookingSubmit(event) {
+    event.preventDefault()
+    setBookingErrors([])
+    setBookingSuccess('')
+    if (!startDate || !endDate || rentalDays < 2) {
+      setBookingErrors(['Choose an end date that is after the start date.'])
+      return
+    }
+
+    setBookingSubmitting(true)
+    try {
+      await createBooking({
+        item_id: item.id,
+        start_date: startDate,
+        end_date: endDate,
+      })
+      setBookingSuccess(`Rental request submitted. Payment method selected: ${paymentMethod}. Payment is simulated and has not been processed.`)
+    } catch (submitError) {
+      setBookingErrors(getApiErrorMessages(submitError))
+    } finally {
+      setBookingSubmitting(false)
+    }
+  }
 
   return (
     <div className="space-y-8">
@@ -84,7 +159,7 @@ export default function ItemDetail() {
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <div className="rounded-3xl border border-slate-200 bg-slate-50 p-5">
                 <p className="text-sm text-slate-500">Price</p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900">${item.price_per_day ?? 'N/A'}/day</p>
+                <p className="mt-2 text-2xl font-semibold text-slate-900">{formatPHP(item.price_per_day)}/day</p>
               </div>
               <div className="rounded-3xl border border-slate-200 bg-slate-50 p-5">
                 <p className="text-sm text-slate-500">Location</p>
@@ -97,9 +172,104 @@ export default function ItemDetail() {
                 {item.is_available ? 'Available' : 'Unavailable'}
               </span>
             </div>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <button className="rounded-3xl bg-orange-600 px-6 py-3 text-white transition hover:bg-orange-700">Request rental</button>
-              <Link to="/explore" className="text-sm font-semibold text-orange-600 hover:text-orange-700">Back to browse</Link>
+            {isOwner && (
+              <Link
+                to="/my-listings"
+                className="mt-5 inline-flex rounded-2xl border border-orange-200 bg-orange-50 px-5 py-3 text-sm font-semibold text-orange-700 transition hover:bg-orange-100"
+              >
+                Edit Listing
+              </Link>
+            )}
+            <form onSubmit={handleBookingSubmit} className="mt-8 space-y-4 rounded-3xl border border-slate-200 bg-slate-50 p-5">
+              <h2 className="text-lg font-semibold text-slate-900">Request this rental</h2>
+              {bookingErrors.length > 0 && (
+                <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                  <ul className="list-inside list-disc">
+                    {bookingErrors.map((message, index) => <li key={`${message}-${index}`}>{message}</li>)}
+                  </ul>
+                </div>
+              )}
+              {bookingSuccess && (
+                <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+                  {bookingSuccess} You can review it in <Link to="/my-rentals" className="font-semibold underline">My rentals</Link>.
+                </div>
+              )}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="space-y-2 text-sm font-medium text-slate-700">
+                  Start date
+                  <input
+                    type="date"
+                    value={startDate}
+                    min={getLocalDateString()}
+                    onChange={(event) => {
+                      setStartDate(event.target.value)
+                      if (endDate && event.target.value && endDate <= event.target.value) setEndDate('')
+                      setBookingSuccess('')
+                    }}
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+                  />
+                </label>
+                <label className="space-y-2 text-sm font-medium text-slate-700">
+                  End date
+                  <input
+                    type="date"
+                    value={endDate}
+                    min={startDate ? getDayAfterDate(startDate) : getLocalDateString()}
+                    onChange={(event) => {
+                      setEndDate(event.target.value)
+                      setBookingSuccess('')
+                    }}
+                    required
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+                  />
+                </label>
+              </div>
+              <label className="block space-y-2 text-sm font-medium text-slate-700">
+                Simulated payment method
+                <select
+                  value={paymentMethod}
+                  onChange={(event) => setPaymentMethod(event.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+                >
+                  <option>GCash</option>
+                  <option>Maya</option>
+                  <option>Cash on Pickup</option>
+                </select>
+                <span className="block text-xs font-normal text-slate-500">This is for display only; no payment will be charged.</span>
+              </label>
+              <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3">
+                <span className="text-sm text-slate-600">
+                  {rentalDays ? `${rentalDays} inclusive day${rentalDays === 1 ? '' : 's'} × ${formatPHP(item.price_per_day)}` : 'Select dates to see total'}
+                </span>
+                <strong className="text-lg text-slate-900">{formatPHP(totalPrice)}</strong>
+              </div>
+              <button
+                type="submit"
+                disabled={bookingSubmitting || !item.is_available || isOwner || !user || !user.is_identity_verified}
+                className="w-full rounded-2xl bg-orange-600 px-6 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {bookingSubmitting
+                  ? 'Submitting request...'
+                  : !user
+                    ? 'Sign in to request rental'
+                    : !user.is_identity_verified
+                      ? 'Verify identity to request rental'
+                      : 'Request rental'}
+              </button>
+              {isOwner && <p className="text-sm text-amber-700">You cannot request your own listing.</p>}
+              {!user ? (
+                <p className="text-sm text-amber-700">
+                  Please <Link to="/login" className="font-semibold underline">sign in</Link> to request this rental.
+                </p>
+              ) : !user.is_identity_verified ? (
+                <p className="text-sm text-amber-700">
+                  Identity verification is required. <Link to="/verification" className="font-semibold underline">Verify your identity</Link>.
+                </p>
+              ) : null}
+            </form>
+            <div className="mt-4">
+              <Link to={user ? '/explore' : '/browse'} className="text-sm font-semibold text-orange-600 hover:text-orange-700">Back to browse</Link>
             </div>
           </div>
         </div>

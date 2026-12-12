@@ -5,8 +5,10 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 import { AdminRoute } from './components/AdminRoute'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import VerifyEmail from './pages/VerifyEmail'
 import GuestHome from './pages/GuestHome'
 import GuestExplore from './pages/GuestExplore'
+import { GuestLayout } from './components/GuestLayout'
 import Home from './pages/Home'
 import Explore from './pages/Explore'
 import ItemDetail from './pages/ItemDetail'
@@ -36,13 +38,14 @@ function AppLayout() {
   ]
 
   const renterNav = [
-    { label: 'My rentals', to: '/my-rentals', icon: '📦' },
-    { label: 'List an item', to: '/list-item', icon: '➕' },
+    { label: 'My Rentals', to: '/my-rentals', icon: '📦' },
+    { label: 'My Listings', to: '/my-listings', icon: '🏢' },
+    { label: 'List an Item', to: '/list-item', icon: '➕' },
   ]
 
   const ownerNav = [
-    { label: 'List an item', to: '/list-item', icon: '➕' },
-    { label: 'My listings', to: '/my-listings', icon: '🏢' },
+    { label: 'List an Item', to: '/list-item', icon: '➕' },
+    { label: 'My Listings', to: '/my-listings', icon: '🏢' },
     { label: 'Owner onboarding', to: '/owner-onboarding', icon: '💳' },
   ]
 
@@ -204,12 +207,32 @@ function AppLayout() {
                   </button>
                 </div>
               </div>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <NavLink
+                  to="/my-rentals"
+                  className={({ isActive }) =>
+                    `rounded-3xl px-4 py-3 text-sm font-semibold transition ${
+                      isActive ? 'bg-orange-50 text-orange-700' : 'text-slate-600 hover:bg-slate-100'
+                    }`
+                  }
+                >
+                  My Rentals
+                </NavLink>
+                <NavLink
+                  to="/my-listings"
+                  className={({ isActive }) =>
+                    `rounded-3xl px-4 py-3 text-sm font-semibold transition ${
+                      isActive ? 'bg-orange-50 text-orange-700' : 'text-slate-600 hover:bg-slate-100'
+                    }`
+                  }
+                >
+                  My Listings
+                </NavLink>
                 <NavLink
                   to="/list-item"
                   className="rounded-3xl bg-orange-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-700"
                 >
-                  Create listing
+                  List an Item
                 </NavLink>
                 <div className="rounded-3xl bg-slate-100 px-4 py-3 text-sm text-slate-700">Popular: Drills Cameras Bikes Tents Cars</div>
               </div>
@@ -226,6 +249,7 @@ function AppLayout() {
               <Route path="/my-listings" element={<ProtectedRoute><MyListings /></ProtectedRoute>} />
               <Route path="/owner-onboarding" element={<ProtectedRoute><OwnerOnboarding /></ProtectedRoute>} />
               <Route path="/verification" element={<ProtectedRoute><Verification /></ProtectedRoute>} />
+              <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
               <Route path="/saved" element={<ProtectedRoute><Saved /></ProtectedRoute>} />
               <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
@@ -275,8 +299,10 @@ function AppContent() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/" element={<GuestHome />} />
       <Route path="/browse" element={<GuestExplore />} />
+      <Route path="/items/:id" element={<GuestLayout><ItemDetail /></GuestLayout>} />
       <Route path="*" element={<GuestHome />} />
     </Routes>
   )

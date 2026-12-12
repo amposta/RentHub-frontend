@@ -97,7 +97,11 @@ export default function Home() {
             <h3 className="text-2xl font-semibold text-slate-900">Browse categories</h3>
             <p className="mt-1 text-sm text-slate-500">Whatever you need — someone nearby has it.</p>
           </div>
-          <button className="rounded-full bg-orange-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-orange-700">
+          <button
+            type="button"
+            onClick={() => navigate('/explore')}
+            className="rounded-full bg-orange-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-orange-700"
+          >
             View all categories
           </button>
         </div>

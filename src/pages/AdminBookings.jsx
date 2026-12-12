@@ -11,7 +11,7 @@ export default function AdminBookings() {
       try {
         setLoading(true)
         const data = await getAdminBookings()
-        setBookings(data)
+        setBookings(Array.isArray(data) ? data : (data?.results || []))
       } catch (err) {
         setError(err.message)
       } finally {
@@ -27,7 +27,7 @@ export default function AdminBookings() {
       setLoading(true)
       await updateAdminBooking(id, { status })
       const data = await getAdminBookings()
-      setBookings(data)
+      setBookings(Array.isArray(data) ? data : (data?.results || []))
     } catch (err) {
       setError(err.message)
     } finally {

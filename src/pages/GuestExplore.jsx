@@ -10,6 +10,7 @@ export default function GuestExplore() {
   const [items, setItems] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '')
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '')
   const [sortBy, setSortBy] = useState('newest')
@@ -18,18 +19,38 @@ export default function GuestExplore() {
     async function loadData() {
       try {
         setLoading(true)
+        setError('')
         const [categoriesData, itemsData] = await Promise.all([
           getCategories(),
           getItems({
             category: selectedCategory,
             q: searchQuery,
-            sort: sortBy === 'newest' ? '-created_at' : 'price_per_day',
+            sort: sortBy === 'newest'
+              ? '-created_at'
+              : sortBy === 'price-high'
+                ? '-price_per_day'
+                : 'price_per_day',
           }),
         ])
-        setCategories(categoriesData)
-        setItems(itemsData)
-      } catch (error) {
-        console.error('Failed to load data:', error)
+
+        const normalizedCategories = Array.isArray(categoriesData)
+          ? categoriesData
+          : Array.isArray(categoriesData?.results)
+            ? categoriesData.results
+            : []
+
+        const normalizedItems = Array.isArray(itemsData)
+          ? itemsData
+          : Array.isArray(itemsData?.results)
+            ? itemsData.results
+            : []
+
+        setCategories(normalizedCategories)
+        setItems(normalizedItems)
+      } catch {
+        setError("We couldn't load listings right now. Please try again.")
+        setCategories([])
+        setItems([])
       } finally {
         setLoading(false)
       }
@@ -104,6 +125,10 @@ export default function GuestExplore() {
         {/* Items Grid */}
         {loading ? (
           <SkeletonListingGrid />
+        ) : error ? (
+          <div role="alert" className="rounded-3xl border border-red-200 bg-red-50 p-8 text-red-700">
+            {error}
+          </div>
         ) : items.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item) => (

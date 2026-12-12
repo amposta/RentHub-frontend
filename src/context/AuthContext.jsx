@@ -1,5 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
-import { signup as signupAPI, login as loginAPI, logout as logoutAPI, getCurrentUser } from '../api/client'
+import {
+  signup as signupAPI,
+  login as loginAPI,
+  logout as logoutAPI,
+  getCurrentUser,
+  verifyEmail as verifyEmailAPI,
+  resendVerificationCode as resendVerificationCodeAPI,
+} from '../api/client'
 
 const AuthContext = createContext(null)
 
@@ -42,9 +49,39 @@ const AuthProvider = ({ children }) => {
         password,
         password_confirm: passwordConfirm,
       })
+      return data
+    } catch (err) {
+      setError(err.message)
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function verifyEmail(email, otpCode) {
+    try {
+      setLoading(true)
+      setError(null)
+      const data = await verifyEmailAPI({
+        email,
+        otp_code: otpCode,
+      })
       setUser(data.user)
       setViewMode(data.user?.can_list_items ? 'owner' : 'renter')
       return data
+    } catch (err) {
+      setError(err.message)
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function resendVerificationCode(email) {
+    try {
+      setLoading(true)
+      setError(null)
+      return await resendVerificationCodeAPI({ email })
     } catch (err) {
       setError(err.message)
       throw err
@@ -70,17 +107,20 @@ const AuthProvider = ({ children }) => {
   }
 
   async function logout() {
+    setError(null)
+    setLoading(true)
+
     try {
-      setLoading(true)
-      await logoutAPI()
-      setUser(null)
-    } catch (err) {
-      setError(err.message)
+      await logoutAPI().catch(() => undefined)
     } finally {
+      setUser(null)
+      setViewMode('renter')
       setLoading(false)
+      window.location.assign('/')
     }
   }
 
+  const isVerified = Boolean(user?.is_verified)
   const canRent = Boolean(user?.is_identity_verified)
   const canListItems = Boolean(user?.is_identity_verified && user?.is_payout_connected)
 
@@ -91,11 +131,14 @@ const AuthProvider = ({ children }) => {
         loading,
         error,
         signup,
+        verifyEmail,
+        resendVerificationCode,
         login,
         logout,
         fetchCurrentUser,
         viewMode,
         setViewMode,
+        isVerified,
         canRent,
         canListItems,
       }}
